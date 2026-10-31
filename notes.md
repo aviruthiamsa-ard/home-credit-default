@@ -18,5 +18,6 @@ Which of those two mistakes do you think costs the lender more, and why?
 - DAYS_EMPLOYED: negative and the more negative is, the lower chance of default in my opinion.
 - Row count:
 - commit vs push: commit is save it push is pushing to the repo
+- 20 columns are empty
 
 ## Findings log
