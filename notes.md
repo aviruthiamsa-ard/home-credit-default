@@ -33,3 +33,11 @@ Which of those two mistakes do you think costs the lender more, and why?
 - only 5 rows own a car but have no age, so they're the real gaps
 - so the NA is sensible here; keep a "no car" signal and don't fill those rows with the average
 - the 5 rows barely matter, so I'd fill them with the median (car ages are skewed) and note it
+- Time column: none usable. DAYS_* columns (REGISTRATION, EMPLOYED, BIRTH, ID_PUBLISH) are all measured backwards from each applicant's own application date, so there's no shared calendar.
+- Consequence: out-of-time split isn't possible with this table. Use a stratified random split instead, and state in the README that this can't test performance on future applicants.
+- DAYS_REGISTRATION: min -24,672, max 0, mean -4,986, no placeholder.
+## Leakage check
+- Asked of every column in application_train: would the lender know this at the moment of applying?
+- Result: no column looks like an outcome or a post-application event. TARGET is the only outcome and it's excluded from features.
+- WEEKDAY_APPR_PROCESS_START and HOUR_APPR_PROCESS_START: known at application time, so not leaks. They're probably weak features, to check later.
+- Revisit for bureau and previous_application tables (extras phase), where timing leaks are more likely.
