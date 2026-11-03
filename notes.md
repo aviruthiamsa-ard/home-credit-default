@@ -41,3 +41,4 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Result: no column looks like an outcome or a post-application event. TARGET is the only outcome and it's excluded from features.
 - WEEKDAY_APPR_PROCESS_START and HOUR_APPR_PROCESS_START: known at application time, so not leaks. They're probably weak features, to check later.
 - Revisit for bureau and previous_application tables (extras phase), where timing leaks are more likely.
+- EXT_SOURCE_1/2/3: origin and timing undocumented. Assumed application-time. Risks: possible leakage if updated post-loan; availability and stability if the provider changes. Flag as a limitation.
