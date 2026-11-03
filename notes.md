@@ -42,3 +42,7 @@ Which of those two mistakes do you think costs the lender more, and why?
 - WEEKDAY_APPR_PROCESS_START and HOUR_APPR_PROCESS_START: known at application time, so not leaks. They're probably weak features, to check later.
 - Revisit for bureau and previous_application tables (extras phase), where timing leaks are more likely.
 - EXT_SOURCE_1/2/3: origin and timing undocumented. Assumed application-time. Risks: possible leakage if updated post-loan; availability and stability if the provider changes. Flag as a limitation.
+## Split
+- 80/20 stratified on TARGET, random_state=33
+- Train 246,008 rows (bad rate 0.08073), validation 61,503 rows (0.08073)
+- No usable time column, so no out-of-time split. Can't test performance on future applicants (README limitation).
