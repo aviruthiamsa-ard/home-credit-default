@@ -36,6 +36,50 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Time column: none usable. DAYS_* columns (REGISTRATION, EMPLOYED, BIRTH, ID_PUBLISH) are all measured backwards from each applicant's own application date, so there's no shared calendar.
 - Consequence: out-of-time split isn't possible with this table. Use a stratified random split instead, and state in the README that this can't test performance on future applicants.
 - DAYS_REGISTRATION: min -24,672, max 0, mean -4,986, no placeholder.
+## Findings log (Nov 1-4)
+
+### Placeholder: DAYS_EMPLOYED
+- 365243 (about 1,000 years) is a placeholder, not a real value
+- 55,374 rows (18.0%) have it
+- bad rate 5.4% for placeholder rows vs 8.66% for everyone else (overall 8.07%)
+- so the placeholder carries information, don't just delete it
+- Decision: create is_placeholder (0/1) FIRST, then replace 365243 with NaN
+- Prediction still to check: after NaN, max of DAYS_EMPLOYED = ___, blanks = ___
+
+### Missingness
+- 41 of 122 columns are over 50% empty (my guess was 20)
+- 36 of them are 12 building facts stored three ways (_AVG, _MODE, _MEDI)
+- the other 5: OWN_CAR_AGE, EXT_SOURCE_1, FONDKAPREMONT_MODE, HOUSETYPE_MODE, WALLSMATERIAL_MODE
+- OWN_CAR_AGE: 202,924 of the 202,929 blanks are FLAG_OWN_CAR = N, so blank means "no car"
+- DAYS_REGISTRATION: min -24,672, max 0, no placeholder
+
+### Split
+- 80/20, stratified on TARGET, random_state=33
+- train 246,008 rows (bad rate 0.08073), validation 61,503 rows (0.08073)
+- no usable time column (DAYS_* are relative to each applicant's own application date), so no out-of-time split. README limitation: can't test on future applicants
+- rule: fill values and rules are worked out on train_df only, then applied to valid_df
+
+### Leakage check (first pass)
+- asked of each column: would the lender know this at the moment of applying?
+- no outcome-like columns found in application_train
+- WEEKDAY/HOUR_APPR_PROCESS_START: known at application, not leaks (probably weak features)
+- DAYS_LAST_PHONE_CHANGE, AMT_REQ_CREDIT_BUREAU_*: known beforehand
+- EXT_SOURCE_1/2/3: origin and timing undocumented, assumed application-time. Risks: leakage if updated after the loan, availability and stability if the provider changes. Limitation.
+
+### Blank vs filled test (train_df only)
+| Column | Filled: bad rate (rows) | Blank: bad rate (rows) |
+|---|---|---|
+| EXT_SOURCE_1 | 7.50% (107,405) | 8.52% (138,603) |
+| COMMONAREA_AVG | 6.96% (73,999) | 8.55% (172,009) |
+| HOUSETYPE_MODE | 7.02% (122,646) | 9.12% (123,362) |
+- blank rows are somewhat riskier in all three, gaps of about 1 to 2 points, counts large enough to trust
+- OWN_CAR_AGE (full table): 8.50% blank vs 7.24% filled
+- function: filled_vs_blank(df, column) returns filled rate, blank rate, filled count, blank count. Edge case: no blanks gives nan and count 0
+### Decisions so far
+- Placeholder: flag + NaN (decided)
+- EXT_SOURCE_1: keep (blank has a gap too)
+- Text columns: earlier said "drop all", evidence says blank carries signal. Updated decision: ___
+- Building facts: fill + keep missing indicator? Still to test _AVG vs _MEDI correlation (prediction: above/below 0.9 = ___)
 ## Leakage check
 - Asked of every column in application_train: would the lender know this at the moment of applying?
 - Result: no column looks like an outcome or a post-application event. TARGET is the only outcome and it's excluded from features.
