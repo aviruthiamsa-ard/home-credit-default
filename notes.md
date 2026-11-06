@@ -90,3 +90,31 @@ Which of those two mistakes do you think costs the lender more, and why?
 - 80/20 stratified on TARGET, random_state=33
 - Train 246,008 rows (bad rate 0.08073), validation 61,503 rows (0.08073)
 - No usable time column, so no out-of-time split. Can't test performance on future applicants (README limitation).
+
+## Findings log (Nov 6)
+
+### Correlation check: _AVG vs _MEDI vs _MODE (train_df)
+- Wrote correlation_check(data, factor): returns a dict of the 3 pairwise correlations (avg_vs_medi, avg_vs_mode, medi_vs_mode)
+- Looped over every stem found with str.contains("_AVG"): 14 stems, not 12
+  - the 2 extras are YEARS_BEGINEXPLUATATION and FLOORSMAX (less than 50% empty)
+  - the 41 columns over 50% empty still hold 12 of the triples
+- Lowest correlation in each stem (min of the 3 pairs):
+  - lowest overall: YEARS_BEGINEXPLUATATION 0.962, NONLIVINGAREA 0.967, LIVINGAPARTMENTS 0.969
+  - highest: YEARS_BUILD 0.989
+- Every stem's lowest pair is above 0.96, so _AVG, _MODE and _MEDI are near-duplicates for all 14
+- My prediction was 0.8 to 0.9, actual 0.96 to 0.99, so I was too low
+- Caveat: .corr() only uses rows where both columns are filled (fine here, the triples go missing together)
+
+### Blank vs filled (recap, train_df)
+- Blank rows are somewhat riskier in EXT_SOURCE_1, COMMONAREA_AVG and HOUSETYPE_MODE (gaps of about 1 to 2 points)
+- So the blank carries a little signal, don't drop these blindly
+
+### Decisions (mine to fill)
+- Which of the three to keep per stem: ___ because ___
+- Text columns (FONDKAPREMONT_MODE, HOUSETYPE_MODE, WALLSMATERIAL_MODE): ___ (earlier "drop all" conflicts with the blank-vs-filled evidence)
+- Rule: dropping the other two is decided on train_df, then applied the same way to valid_df
+
+### Still to do (tomorrow)
+- Placeholder code: is_placeholder first, then NaN, on train_df and valid_df
+- Predictions to check: is_placeholder.sum() on train_df (about 80% of 55,374), DAYS_EMPLOYED max, blank share
+- Re-test filled_vs_blank from a blank cell
