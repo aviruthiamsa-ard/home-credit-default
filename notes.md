@@ -114,7 +114,11 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Text columns (FONDKAPREMONT_MODE, HOUSETYPE_MODE, WALLSMATERIAL_MODE): ___ (earlier "drop all" conflicts with the blank-vs-filled evidence)
 - Rule: dropping the other two is decided on train_df, then applied the same way to valid_df
 
-### Still to do (tomorrow)
-- Placeholder code: is_placeholder first, then NaN, on train_df and valid_df
-- Predictions to check: is_placeholder.sum() on train_df (about 80% of 55,374), DAYS_EMPLOYED max, blank share
-- Re-test filled_vs_blank from a blank cell
+### Placeholder fix (Nov 7)
+- Flagged is_placeholder BEFORE replacing 365243 with NaN, on train_df and valid_df
+- train: 44,246 flagged, max 0.0, blank share 0.1799
+- valid: 11,128 flagged, max -3.0, blank share 0.1809
+- 44,246 + 11,128 = 55,374, matches the full-table count
+- Shapes after: (246008, 123) and (61503, 123), columns match
+- Prediction misses: max "just above 10,000" (actual 0.0, all values are zero or negative); blanks "20%" (actual 18.0%)
+- Bugs I hit: assigning a column result to the whole table turns it into a Series; .replace() does nothing unless assigned back; .shape has no brackets
