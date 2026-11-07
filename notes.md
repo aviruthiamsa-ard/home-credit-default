@@ -122,3 +122,10 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Shapes after: (246008, 123) and (61503, 123), columns match
 - Prediction misses: max "just above 10,000" (actual 0.0, all values are zero or negative); blanks "20%" (actual 18.0%)
 - Bugs I hit: assigning a column result to the whole table turns it into a Series; .replace() does nothing unless assigned back; .shape has no brackets
+
+### Dropped triple duplicates (Nov 7)
+- Kept _MEDI (median isn't pulled around by large values), dropped _AVG and _MODE for the 14 stems = 28 columns
+- Pattern "_AVG|_MODE" matched 33, not 28: the extra 5 are standalone _MODE columns (FONDKAPREMONT_MODE, HOUSETYPE_MODE, WALLSMATERIAL_MODE, EMERGENCYSTATE_MODE, TOTALAREA_MODE). Kept them. Built the 28 names from stems instead
+- Shapes after: (246008, 95) and (61503, 95)
+- Same drop applied to both tables
+- Open: TOTALAREA_MODE and EMERGENCYSTATE_MODE not yet run through filled_vs_blank
