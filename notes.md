@@ -129,3 +129,35 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Shapes after: (246008, 95) and (61503, 95)
 - Same drop applied to both tables
 - Open: TOTALAREA_MODE and EMERGENCYSTATE_MODE not yet run through filled_vs_blank
+
+## Findings log (Nov 9)
+
+### placeholder_fix function (recall of Saturday's code)
+- Wrote placeholder_fix(data, column, placeholder_value) myself from a blank cell
+- Order: flag FIRST (1/0 with .astype(int)), THEN np.where to blank out the fake value
+- Flag name is built once: flag_name = f"is_placeholder_{column}", so each column gets its own flag
+- Flag column is now called is_placeholder_DAYS_EMPLOYED (was is_placeholder on Nov 7)
+- Edits the table in place, so it can't be run twice safely. If unsure, rerun the load and split cell first (random_state=33)
+- Bugs I hit: .str only works on text, not numbers; chaining .eq() and .replace() loses the flag; {data} in an f-string pastes the whole table
+- Expected on fresh tables: flagged 44,246 / 11,128, max 0.0 / -3.0, blank share 0.1799 / 0.1809 (train / valid). Result: ___
+
+### Python picture (slot 2)
+- DataFrame = whole sheet, df.columns = header row, list = loose row, dict = label/value sheet, mask = TRUE/FALSE helper column
+- [ ] is a filter: df[mask] filters rows, df.columns[mask] filters names
+- .str works on text only. It makes the mask, [ ] uses it
+- df["A"] = one column, df[["A"]] = one-column sheet, df[["A", "B"]] = two-column sheet
+- df["A", "B"] gives KeyError (needs the inner list)
+
+### OWN_CAR_AGE: no-car flag
+- Wrote no_car_flag(data): data["has_no_car"] = data["OWN_CAR_AGE"].isna().astype(int)
+- train: 162,322 flagged of 246,008. valid: 40,607 flagged of 61,503
+- 162,322 + 40,607 = 202,929, matches the blank count on the full table
+- My prediction: 150,000. Actual: 162,322
+- The flag marks a BLANK age, not "no car": 5 rows own a car with no age, so they get 1 too (negligible)
+- Safe to run twice, because it doesn't change OWN_CAR_AGE
+- The blank itself is untouched. What to put in it is a Part 3 decision, worked out on train_df only
+- Flag name has_no_car: keep or rename? ___
+
+### Decisions still mine to write
+- Text columns (FONDKAPREMONT_MODE, HOUSETYPE_MODE, WALLSMATERIAL_MODE, EMERGENCYSTATE_MODE): leave in, blank as "unknown" because ___
+- TOTALAREA_MODE and EMERGENCYSTATE_MODE: run through filled_vs_blank first, or keep? ___
