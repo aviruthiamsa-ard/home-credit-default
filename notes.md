@@ -161,3 +161,14 @@ Which of those two mistakes do you think costs the lender more, and why?
 ### Decisions still mine to write
 - Text columns (FONDKAPREMONT_MODE, HOUSETYPE_MODE, WALLSMATERIAL_MODE, EMERGENCYSTATE_MODE): leave in, blank as "unknown" because ___
 - TOTALAREA_MODE and EMERGENCYSTATE_MODE: run through filled_vs_blank first, or keep? ___
+
+## Findings log (Nov 10)
+- placeholder_fix recall: flag first, then np.where. Syntax slipped (np.where), concept stuck. Re-test in a few days
+- Gotcha: running it twice gives flagged = 0. Check flagged count first (44,246 / 11,128)
+- Blank vs filled on 5 columns (train_df): blank rows riskier by about 1.7 to 2.3 points, counts in six figures
+- Blank patterns of HOUSETYPE, WALLSMATERIAL, EMERGENCYSTATE, TOTALAREA correlate 0.93-0.98 (near-duplicates); FONDKAPREMONT about 0.65
+- Decision: one blank flag per column (5 flags), simple, can prune near-duplicates later
+- Renamed has_no_car to is_no_car (drop the old column if still present)
+- Final shape after clean run: (246008, 102) and (61503, 102), columns match
+- Lesson: a reload resets every cleaning step, so cell order is the pipeline
+- Still to do: fill values from train_df only, applied to both
