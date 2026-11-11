@@ -172,3 +172,37 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Final shape after clean run: (246008, 102) and (61503, 102), columns match
 - Lesson: a reload resets every cleaning step, so cell order is the pipeline
 - Still to do: fill values from train_df only, applied to both
+
+## Findings log (Nov 11)
+
+### placeholder_fix recall
+- Rebuilt placeholder_fix from a blank cell: flag first, then np.where. np.where came from memory this time (was my miss on Nov 10). Confirm honestly: ___
+- Gotcha: running it twice gives flagged = 0 because 365243 is already NaN. Check the flagged count FIRST (44,246 train / 11,128 valid). Max and blank share alone can look fine on a second run
+- Flag name is built from the column: is_placeholder_DAYS_EMPLOYED. Drop any stray old is_placeholder column
+- After a clean rerun: shapes (246008, 102) and (61503, 102), columns match
+
+### Blanks that remain (train_df)
+- 40 columns have at least one blank (my guess: 40, hit)
+- Roughly 24 columns are between 17% and 70% blank; the rest fall away quickly (AMT_GOODS_PRICE about 0.09%)
+- DAYS_EMPLOYED shows 18% because of the placeholder blanks
+- EXT_SOURCE_1 about 56% blank, EXT_SOURCE_3 about 20%
+
+### Fill-value rules (decided)
+- Median, not mean: it isn't dragged by outliers and is "the typical applicant"
+- Learn every fill value from train_df ONLY, then apply the same number to both train_df and valid_df
+- Why: valid_df must act like unseen future applicants. If its rows feed the fill value, information leaks into preprocessing and the validation score looks better than reality
+- Flag and fill do different jobs: the flag keeps "it was blank", the fill lets a logistic scorecard run. LightGBM can take NaN natively; logistic regression cannot
+- Plan: signal found = blank flag + median fill. No signal = median fill only
+
+### Is a blank-vs-filled gap real or noise?
+- Margin of luck is about 2 x sqrt(p x (1 - p) / n), p = bad rate, n = rows in the group
+- 200 rows at 10% bad: margin about 4 points. 120,000 rows at 9.1%: margin about 0.2 points
+- Rule: gap bigger than the margin = probably real. Gap smaller = probably luck
+- The five text/area columns (120k+ rows, gaps of about 2 points) are real. Tiny-blank columns like AMT_GOODS_PRICE (about 200 rows) are noise, so median fill with no flag
+- Margin is rough, and for a gap between two groups it is a bit wider. Borderline cases need a closer look
+- Noise rule I'm using: ___
+
+### Still to do
+- Loop filled_vs_blank over the ~35 other blank columns, rank by gap, keep row counts in view
+- Fill values from train_df, applied to both tables
+- Decide: blank flag for which of those columns? ___
