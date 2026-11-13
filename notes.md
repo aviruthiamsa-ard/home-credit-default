@@ -206,3 +206,35 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Loop filled_vs_blank over the ~35 other blank columns, rank by gap, keep row counts in view
 - Fill values from train_df, applied to both tables
 - Decide: blank flag for which of those columns? ___
+
+## Findings log (Nov 12-13)
+
+### Blank-vs-filled table (35 columns, train_df)
+- Built table: column, blank_rows, blank_rate, filled_rate, gap
+- Margin of the gap = sqrt(margin_blank² + margin_filled²), each margin = 2*sqrt(p*(1-p)/n). Don't subtract margins, combine them. The smaller group dominates
+- Rule: gap bigger than margin = probably not luck (about 95%), smaller = can't tell from luck
+- Caveat: tiny groups can give a zero margin (AMT_ANNUITY, about 12 blanks), so add a minimum row count. Flipped formula: n = 4*p*(1-p)/margin²
+- My prediction: 15 columns pass. Actual: 23 (miss). Smallest blank group was 33,182 rows, so the min-row rule never bit on those 23
+- Rule I chose: ___ (CI only, or CI plus minimum gap and row count?)
+
+### Clusters of blank patterns
+- Bureau six (AMT_REQ_CREDIT_BUREAU_*): blank-pattern correlation 1.0, same 33,182 blanks, 10.35% vs 7.72% bad
+- 13 _MEDI columns: correlation lower (my guess "lower" was right), 0.64 to 0.98. Two clusters:
+  - A (size/shape): APARTMENTS, YEARS_BEGINEXPLUATATION, ELEVATORS, ENTRANCES, FLOORSMAX, LIVINGAREA, NONLIVINGAREA (BASEMENTAREA, LANDAREA looser)
+  - B (age/extras): YEARS_BUILD, COMMONAREA, FLOORSMIN, LIVINGAPARTMENTS, NONLIVINGAPARTMENTS
+  - Between A and B only about 0.64 to 0.75
+- EXT_SOURCE_1, EXT_SOURCE_3: own blank patterns
+- OWN_CAR_AGE: covered by is_no_car
+
+### Flag decisions
+- Drop duplicate FLAGS, keep all columns (values differ, median fill later)
+- Plan: 1 bureau flag + 2 building flags (A, B) + 1 each for EXT_SOURCE_1 and EXT_SOURCE_3 = 5 new flags
+- Stand-ins: ___ for A, ___ for B. BASEMENTAREA and LANDAREA go with ___ because ___
+- Expected shape after flags: (246008, 107) and (61503, 107)
+
+### Concept in my own words
+- CI answers "how far could this number be off from luck alone?" Shrinks with more rows (4x rows = half the margin)
+
+### Still to do
+- Add the 5 flags with blank_flags on both tables, check shapes and column match
+- Fill values: median per column from train_df ONLY, applied to both
