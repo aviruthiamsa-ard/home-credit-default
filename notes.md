@@ -238,3 +238,40 @@ Which of those two mistakes do you think costs the lender more, and why?
 ### Still to do
 - Add the 5 flags with blank_flags on both tables, check shapes and column match
 - Fill values: median per column from train_df ONLY, applied to both
+
+## Findings log (Nov 15)
+
+### Blank flags
+- 5 new flags: AMT_REQ_CREDIT_BUREAU_YEAR (stands for the bureau six), APARTMENTS_MEDI (cluster A), YEARS_BUILD_MEDI (cluster B), EXT_SOURCE_1, EXT_SOURCE_3
+- BASEMENTAREA_MEDI and LANDAREA_MEDI ride with cluster A
+- Shape 102 -> 107 on both tables (my prediction hit), columns matched, bureau flag sum 33,182
+
+### Text columns
+- 16 text columns (dtype str), not 4. 6 have blanks: NAME_TYPE_SUITE (<1%), OCCUPATION_TYPE (31%), FONDKAPREMONT_MODE, HOUSETYPE_MODE, WALLSMATERIAL_MODE, EMERGENCYSTATE_MODE
+- My gt(0.01) cut-off hid NAME_TYPE_SUITE. Decision: ___
+
+### OCCUPATION_TYPE
+- Predicted blank riskier. Actual: blank SAFER, 6.54% vs 8.77% on 77,010 blank rows (miss)
+- Blank overlaps the DAYS_EMPLOYED blank (corr 0.69), probably pensioners, but not total
+- Decision: add a blank flag. About half the signal is unique, far from the 0.96+ near-duplicates I dropped
+- Tradeoff: one more column, some overlap with the placeholder flag
+
+### Median fill
+- 34 numeric columns with blanks (40 minus 6 text)
+- Bug: & binds tighter than >, so wrap each condition in brackets
+- Medians come from train_df only, stored in a dictionary (column: median), and the same dictionary fills both tables
+- DAYS_EMPLOYED median: -1,650
+- Result: 0 blanks left in the 34 columns on both tables
+- Why a dictionary: valid_df never feeds a number, so train-only is visible in the code
+
+### Bugs and lessons
+- Rebuilding a flag after the placeholder is blanked gives all zeros -> NaN correlation. Use DAYS_EMPLOYED.isna() instead
+- A mask must be the same length as what it filters (16-name mask on 107 names = IndexError)
+- Shapes drifted: train 108 vs valid 107. Cause: stray is_placeholder_DE in train_df's memory. Check with set(train.columns) - set(valid.columns)
+- Always add flags to both tables the same way
+
+### Tomorrow's order
+1. Restart, run all cells top to bottom (placeholder_fix once per table)
+2. One cell: blank_flags on ["OCCUPATION_TYPE"] for both tables
+3. Check shapes match (expect 108) and column lists are equal
+4. Text columns: blanks become "unknown"
