@@ -275,3 +275,12 @@ Which of those two mistakes do you think costs the lender more, and why?
 2. One cell: blank_flags on ["OCCUPATION_TYPE"] for both tables
 3. Check shapes match (expect 108) and column lists are equal
 4. Text columns: blanks become "unknown"
+
+## Findings log (Nov 16)
+- Occupation flag added to both tables: 77,010 train / 19,381 valid, shape 108 on both, columns match
+- Text columns filled with "Unknown" (np.where loop, same list on both tables). No train-only worry: "Unknown" isn't learned from data. The flag keeps who was blank
+- Bug: restart wiped the median fill, so 34 numeric columns were still blank. Reran the dictionary and fill
+- Bug: print inside the loop fired 6 times
+- Final check: 0 blanks on both tables (prediction hit)
+- NAME_TYPE_SUITE (<1% blank): decision ___
+- Cleaning DONE. Next: WoE and binning
