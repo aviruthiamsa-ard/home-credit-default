@@ -284,3 +284,33 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Final check: 0 blanks on both tables (prediction hit)
 - NAME_TYPE_SUITE (<1% blank): decision ___
 - Cleaning DONE. Next: WoE and binning
+
+## Findings log (Nov 17)
+
+### Saving clean data
+- Saved train_clean.parquet and valid_clean.parquet in data/processed/ (gitignored). Reload in one line instead of rerunning the whole pipeline
+- Round-trip check: (246008, 108) and (61503, 108), 0 blanks
+
+### Leakage tell-back
+- valid_df[fill_cols].fillna(valid_df[fill_cols].median()) is WRONG: validation feeds its own median into preprocessing (leakage). Learn the median on train, apply to both
+
+### WoE and IV (age, train_df only)
+- WoE = per-band risk score = ln(% of all goods / % of all bads). Negative = riskier than average, positive = safer, 0 = like everyone
+- IV = one number per variable, adds up the bands' contributions: sum of (goods share - bads share) x WoE
+- (My first recall said "WoE measures predictive power", that is IV, not WoE)
+- age = -DAYS_BIRTH / 365, 5 equal-count bands via pd.qcut (about 49,200 rows each, so no thin bands)
+- Bad rate falls steadily with age. Prediction "young is riskiest": hit
+- WoE from -0.36 (age 20.5-32) to +0.48 (age 56-69), monotonic
+- My guess of -0.5 and 1.5: miss on size. WoE is only big when the two shares are far apart (here the biggest gap is 19% vs 28%)
+- IV = 0.0799, "weak" bucket (0.02 to 0.1). No IV bucket predicted beforehand
+- Two tails do most of the work: youngest 0.0307, oldest 0.0375, together about 85%. Middle band about 0
+- Bug: .sum() inside a column assignment copies one total into every row. Keep totals in a variable
+- "sum" in the groupby = number of bads (TARGET is 0/1), so "bads = count - goods" is redundant
+
+### Rule
+- Band edges and WoE values come from train_df ONLY. valid_df reuses the same edges, never re-cut. Why: ___ (my words)
+
+### Still to do
+- Rebuild the WoE table from a blank cell (chunk 21)
+- Apply the same edges to valid_df
+- First logistic scorecard (Nov 18 checkpoint)
