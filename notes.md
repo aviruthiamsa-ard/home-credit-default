@@ -314,3 +314,36 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Rebuild the WoE table from a blank cell (chunk 21)
 - Apply the same edges to valid_df
 - First logistic scorecard (Nov 18 checkpoint)
+## Findings log (Nov 17-18)
+
+### Saving clean data
+- Saved train_clean.parquet and valid_clean.parquet in data/processed/ (gitignored)
+- Round-trip check: (246008, 108) and (61503, 108), 0 blanks
+
+### Leakage tell-back
+- valid_df[fill_cols].fillna(valid_df[fill_cols].median()) is WRONG: validation feeds its own median into preprocessing (leakage). Learn on train, apply to both
+
+### WoE and IV (age)
+- WoE = per-band risk score = ln(% of all goods / % of all bads). Negative = riskier, positive = safer, 0 = like everyone. IV = one number per variable (my first recall of "predictive power" was IV, not WoE)
+- age = -DAYS_BIRTH / 365, 5 equal-count bands via pd.qcut (about 49,200 rows each)
+- Train: WoE -0.36 (youngest) to +0.48 (oldest), monotonic. IV = 0.0799 (weak). Prediction "young riskiest": hit. My WoE guess of -0.5 / 1.5: miss on size
+- Valid (check only, same train edges): WoE -0.40 to +0.48, IV 0.092. Pattern holds, so it's not a train-only fluke
+- Bugs: qcut("age") quoted the word instead of the column; last lines pointed at the old `result` table; groupby used train's age_band on valid_df -> empty table (use valid_age_band); .sum() in a column assignment copies one total down every row; .isna().nunique() always says 1 or 2
+
+### Applying WoE to both tables
+- Edges from train via qcut(retbins=True), outer edges widened to -inf / inf so valid ages outside the train range still land in a band
+- .map(lookup) = VLOOKUP: train WoE table maps each band to its value on BOTH tables. Labels must match exactly, so cut train with the same widened edges too
+- Check: age_woe has 0 blanks and 5 distinct values on train (hit). Valid: ___
+
+### Naive baseline
+- Same score for everyone = train bad rate (0.0807), learned from train only
+- Predicted AUC 0.5. Actual on valid_df: 0.5 (hit). Every real model has to beat this
+
+### Rule
+- Band edges and WoE values come from train_df only. Why: ___ (my words)
+
+### Still to do
+- Confirm valid age_woe: 0 blanks, 5 distinct values
+- Rebuild the WoE table from a blank cell again in a few days (chunk 21)
+- One-feature logistic model on age_woe. Prediction: AUC ___
+- Then more WoE features, first scorecard
