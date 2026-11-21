@@ -347,3 +347,73 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Rebuild the WoE table from a blank cell again in a few days (chunk 21)
 - One-feature logistic model on age_woe. Prediction: AUC ___
 - Then more WoE features, first scorecard
+
+## Findings log (Nov 19)
+
+### First logistic model (age only)
+- X = train_df[["age_woe"]] (double brackets: model needs a 2D table), y = train_df["TARGET"]
+- Fit on train only, predict_proba(X_valid)[:, 1] = PD, roc_auc_score(y_valid, pd_valid)
+- My guess: AUC 0.7. Actual: 0.585 (miss), Gini about 0.17. Age is a weak variable (IV 0.08), so one feature can't rank well
+- Baseline 0.5 -> age-only 0.585. Next rung: more WoE features
+
+### DAYS_EMPLOYED plan (Option B)
+- Option A (train only on non-placeholder) rejected: can't score the 18% who are placeholders, and drops the safest group
+- Option B: real values get 5 quantile bands (edges from train rows where flag = 0, outer edges -inf/inf), placeholder rows get their own "placeholder" band, WoE for all 6 bands from train, map onto both tables
+- de_band(df): pd.cut with train edges -> astype(str) -> overwrite flagged rows with "placeholder". Returns a column; assign it with train_df["de_band"] = ...
+- Why overwrite AFTER the cut: ___ (my words)
+- Predictions: placeholder WoE positive or negative? ___ IV beats age's 0.08? ___
+
+### Concepts
+- band is a pandas Series (one label per row), not a list, so it can take a True/False mask
+- Function returning a column is safer than editing the table in place (placeholder_fix lesson)
+
+### Still owed
+- Why must edges and WoE come from train_df only? (my words)
+- Confirm valid age_woe: 0 blanks, 5 distinct values
+- value_counts on de_band: placeholder should be 44,246
+- WoE and IV table for de_band, map onto both tables, refit with age_woe + de_band
+- Naive baseline AUC 0.5 done
+
+## Findings log (Nov 21)
+
+### Flag wipe and rebuild
+- Reloaded train_clean.parquet / valid_clean.parquet: shapes fine (246008, 108) and (61503, 108) but is_placeholder_DAYS_EMPLOYED summed to 0 on both. The Tuesday save had already been wiped by the run-it-twice trap
+- Fix: rebuilt the flag from the raw DB by ID lookup (SK_ID_CURR -> DAYS_EMPLOYED == 365243, mapped onto both tables). Sums: 44,246 train / 11,128 valid = 55,374, matches the full table
+- Resaved the parquets, re-checked the flag sum after reload
+- Lesson: verify the flag sum BEFORE saving and AFTER loading. Any in-place cell is a trap on rerun, so reload before a new stage
+
+### Naive baseline and logistic recap
+- Naive baseline: every applicant gets train bad rate (0.0807), AUC 0.5
+- predict_proba gives 2 columns (P(good), P(bad)); [:, 1] = all rows, P(bad) column = the PD. model.classes_ tells the column order
+- Probability beats a 0/1 verdict: lets me rank, move the cut-off, price risk, and AUC needs the ranking
+- Model learns the two classes from y_train
+
+### DAYS_EMPLOYED banding (Option B)
+- 5 quantile bands on real values only (flag = 0, edges from train, ends widened to -inf / inf) + 1 "placeholder" band
+- Value counts: placeholder 44,246, five real bands about 40,350 each
+- Bands: -inf to -3674 / -3674 to -2162 / -2162 to -1250 / -1250 to -617 / -617 to inf
+- WoE: -0.37 (shortest jobs) rising to +0.46 (longest), monotonic. Placeholder +0.43 (bad rate 5.4%), sits near the longest-job band, consistent with the pensioner idea
+- IV = 0.106 ("medium"), beats age's 0.080
+- .map(t["woe"]) on both tables; labels match because valid was cut with train edges
+- No predictions written for this section (first-time exploring)
+
+### Models (AUC on valid_df)
+| Model | AUC |
+|---|---|
+| Naive baseline | 0.500 |
+| Age only | 0.585 |
+| DAYS_EMPLOYED only | 0.592 |
+| Age + DAYS_EMPLOYED | 0.605 (Gini about 0.21) |
+- Combining helps only +0.013 over the best single feature: age and job length overlap (older = longer jobs)
+- Second feature in the two-feature model is named db_woe (my DAYS_BIRTH WoE): ___ confirm
+
+### Bugs and lessons
+- X must be a table (double brackets), y one flat column (single brackets) -> y = train_df["TARGET"], not [["TARGET"]] (that caused the column_or_1d warning)
+- y was accidentally set to de_woe (predicting WoE from WoE): y is always TARGET
+- iv total copied down every row again: keep totals in a variable
+- band is a Series (a loose column, no table around it): square brackets + quotes only pick a column out of a table. Sticky-note tell-back: ___ (my words)
+
+### Still owed
+- Why must edges and WoE come from train_df only? (my words)
+- Valid check on age_woe: 0 blanks, 5 distinct values
+- Next variable: compute IV on a few candidates (EXT_SOURCE_1/2/3 are the likely strong ones), pick by IV
