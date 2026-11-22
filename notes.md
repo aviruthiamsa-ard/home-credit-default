@@ -417,3 +417,51 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Why must edges and WoE come from train_df only? (my words)
 - Valid check on age_woe: 0 blanks, 5 distinct values
 - Next variable: compute IV on a few candidates (EXT_SOURCE_1/2/3 are the likely strong ones), pick by IV
+
+## Findings log (Nov 22)
+
+### WoE and IV for DAYS_EMPLOYED and EXT_SOURCE (train only)
+- Rebuilt DAYS_EMPLOYED banding from a blank cell: IV 0.1058, matches Saturday. Bug: [0], [1] instead of [0], [-1] on the edges (bins must increase monotonically). Bug: iv_part used counts, not shares
+- Blank rows get their own band; edges come from real rows only (flag = 0). qcut on the filled column fails: duplicate edges, because the median fill piles up
+- IV: EXT_SOURCE_1 0.144 (WoE -0.68 to +1.02, blank band about -0.06), EXT_SOURCE_2 0.279, EXT_SOURCE_3 0.313. All monotonic
+- Prediction: EXT_SOURCE_1 lowest IV (hit), size about 0.2 (between lowest and the others). My guess of the top spot: ___
+
+### Single-feature AUC on valid
+| Model | AUC |
+|---|---|
+| Naive baseline | 0.500 |
+| Age | 0.585 |
+| DAYS_EMPLOYED | 0.592 |
+| EXT_SOURCE_1 | 0.576 |
+| EXT_SOURCE_2 | 0.648 |
+| EXT_SOURCE_3 | 0.640 |
+- Highest IV (ext3) is not the highest AUC (ext2): IV and AUC measure different things
+
+### Bug: valid misalignment
+- First ext AUCs were about 0.50 despite high IV. Valid bad rate per WoE was flat at about 8%, train fell 15% -> 3.6%: right values, wrong people
+- Check that caught it: valid_df.groupby(woe_col)["TARGET"].mean() must fall as WoE rises. Run it right after every map
+- Fix: cut straight from valid_df[col] with train edges, then .map
+- Lesson: AUC about 0.50 on a high-IV feature means misaligned data, not a weak feature
+
+### Concepts
+- .map = VLOOKUP: band label -> WoE from the train table, applied to both tables
+- predict_proba [:, 1] = P(bad); the model learns its 2 classes from y_train
+- Probabilities beat 0/1: ranking, movable cut-off, pricing
+- Flag naming is inconsistent (is_placeholder_DAYS_EMPLOYED vs flagged_EXT_SOURCE_n vs none vs two blank labels). Fix: pass flag as a function input, one label string
+- Saved parquets had a wiped placeholder flag -> rebuilt from raw DB by ID. Verify flag sums before saving and after loading
+
+### Function woe_table(train, valid, col, flag=None, ...)
+- Read it once. Fit on train (edges, WoE), transform both. Safe to run twice. Rebuild from blank cell Monday
+- Tests: IV age 0.0799, DE 0.106, ext1 0.144, ext2 0.279, ext3 0.313
+
+### Still owed
+- Why train-only for edges and WoE? ___
+- Sticky-note question: ___
+- Five-feature scorecard (prediction: AUC ___)
+
+### Plan Mon-Fri
+- Mon: reload, verify flags, rebuild woe_table, test age and DE
+- Tue: ext1-3, five-feature scorecard
+- Wed: KS, calibration, lift (thin)
+- Thu: LightGBM with 5-fold CV
+- Fri: SHAP, cut-off sums. Sat: README, model card, business summary. Sun: buffer
