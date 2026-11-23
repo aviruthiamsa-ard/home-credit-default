@@ -465,3 +465,28 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Wed: KS, calibration, lift (thin)
 - Thu: LightGBM with 5-fold CV
 - Fri: SHAP, cut-off sums. Sat: README, model card, business summary. Sun: buffer
+
+## Findings log (Nov 23)
+
+### woe_table function (chunk 22)
+- woe_table(train, valid, col, flag=None, label="blank", out=None): edges from real train rows only (flag = 0), one band rule inside so train and valid can't drift, WoE table from train, .map onto both tables, returns (g, iv)
+- Rebuilt from a blank cell with hints
+- Test: age IV 0.0799, DAYS_EMPLOYED IV 0.1058, both match my hand-built tables
+- Valid alignment check passed: bad rate falls as WoE rises
+  - age_woe: 0.116, 0.093, 0.080, 0.064, 0.052
+  - de_woe: 0.112, 0.107, 0.094, 0.071, 0.054, 0.050
+
+### Bugs I hit
+- Parameter with a default (flag=None) can't come before one without (col)
+- qcut belongs to pandas: pd.qcut(column, 5, retbins=True), not table.qcut
+- Everything inside a nested def needs indenting; return b must sit outside the if flag
+- New names go on the LEFT of =: train_band, valid_band = band(train), band(valid)
+- groupby must use train_band, not b (b only exists inside band)
+
+### Status vs plan
+- About 5 days behind on the scorecard (target was Nov 18). Cleaning done, woe_table done
+- Cut order if I slip again: PSI and lift thin, then SHAP depth. README and model card stay
+
+### Tomorrow (Tue)
+- ext1, ext2, ext3 through woe_table (IVs 0.144 / 0.279 / 0.313), check each valid groupby falls
+- Five-feature scorecard. AUC guess: ___
