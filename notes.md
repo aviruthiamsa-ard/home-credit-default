@@ -490,3 +490,19 @@ Which of those two mistakes do you think costs the lender more, and why?
 ### Tomorrow (Tue)
 - ext1, ext2, ext3 through woe_table (IVs 0.144 / 0.279 / 0.313), check each valid groupby falls
 - Five-feature scorecard. AUC guess: ___
+
+## Nov 24 notes
+
+**WoE function on EXT_SOURCE**
+- ran woe_table on ext1, ext2, ext3. IV: 0.144 / 0.279 / 0.313, same as my hand-built tables
+- checked valid: bad rate falls as WoE rises for all three (ext1 flattens a bit at the blank band, fine)
+
+**Scorecard v1**
+- 5 features: AUC 0.718, Gini 0.437
+- my guess was about 0.7 (hit), ext3 biggest (hit), sign "+" (miss, it's negative)
+- coefficients: de -0.59, age +0.02, ext1 -0.65, ext2 -0.86, ext3 -0.86
+- coefficient = weight on log-odds of bad. negative because higher WoE = safer, model predicts bad
+- dropped age: AUC 0.7184 without it, so it adds nothing (guess "barely moves": hit)
+- v1 = de, ext1, ext2, ext3
+
+**Tomorrow:** KS, quick calibration, lift
