@@ -506,3 +506,12 @@ Which of those two mistakes do you think costs the lender more, and why?
 - v1 = de, ext1, ext2, ext3
 
 **Tomorrow:** KS, quick calibration, lift
+
+## Nov 25
+- KS 0.325 (guess 0.33, hit). Peak at PD 0.0877: 62% of bads seen vs 29.5% of goods
+- Mean PD 0.0808 vs real 0.0807
+- Lift: top decile 2.86x (guess 2.75), safest decile 1.56% (guess <3%, hit)
+- Calibration: pred vs actual within about 1 point in every decile, biggest gap decile 8 (14.3 vs 13.2)
+- Bad rate falls steadily 23.1% to 1.6%, no zigzag
+- Tell-back: top decile pred 0.20 vs actual 0.12 means model OVER-estimates risk
+- Still owed: why train-only, why band defined once, why IV 0.08 gives coef near 0
