@@ -515,3 +515,11 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Bad rate falls steadily 23.1% to 1.6%, no zigzag
 - Tell-back: top decile pred 0.20 vs actual 0.12 means model OVER-estimates risk
 - Still owed: why train-only, why band defined once, why IV 0.08 gives coef near 0
+
+## Nov 26
+- LightGBM (300 trees, lr 0.05, numeric cols only, no tuning): valid AUC 0.7504, Gini ~0.50 vs scorecard 0.718 (guess 0.74-0.76: hit)
+- Train AUC 0.8125 vs valid 0.7504: mild overfit (gap ~0.06)
+- 5-fold CV on train only: 0.7483, 0.7560, 0.7469, 0.7555, 0.7512; mean 0.7516, std 0.0037. Stable, valid wasn't a fluke
+- Text columns left out for first pass (category conversion didn't stick, de_band must stay out). Add later and compare
+- CV = how stable the score is, not how high. Valid stays untouched as final exam
+- Still owed: calibration of LightGBM (mean PD vs 0.0807), why train-only, why band defined once, why IV 0.08 gives coef near 0
