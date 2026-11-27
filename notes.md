@@ -523,3 +523,15 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Text columns left out for first pass (category conversion didn't stick, de_band must stay out). Add later and compare
 - CV = how stable the score is, not how high. Valid stays untouched as final exam
 - Still owed: calibration of LightGBM (mean PD vs 0.0807), why train-only, why band defined once, why IV 0.08 gives coef near 0
+
+## Nov 27: cut-off table (scorecard v1, valid)
+| cut | approval | bad rate |
+| 5% | 39.7% | 3.1% |
+| 8% | 62.2% | 4.2% |
+| 10% | 72.2% | 4.9% |
+| 15% | 86.7% | 6.1% |
+| 20% | 94.2% | 7.0% |
+- Tighter cut-off: fewer approved, cleaner group (my prediction: hit)
+- 10% cut-off: ~72% approved, bad rate 4.9% vs 8.07% overall
+- Still owed: why train-only, why band defined once, IV 0.08 vs coef near 0
+- Next: SHAP, LightGBM calibration, README, model card
