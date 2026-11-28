@@ -535,3 +535,38 @@ Which of those two mistakes do you think costs the lender more, and why?
 - 10% cut-off: ~72% approved, bad rate 4.9% vs 8.07% overall
 - Still owed: why train-only, why band defined once, IV 0.08 vs coef near 0
 - Next: SHAP, LightGBM calibration, README, model card
+
+## Nov 28 notes
+
+**Rebuild day (blank cells, minimal peeking)**
+- rebuilt woe_table. bugs: out default needs `out = out or ...`, .astypes typo, loop var d vs df, inplace=True returns None (don't assign it)
+- IVs all match: age 0.0799, DE 0.1058 (needs flag=), ext1 0.1436, ext2 0.2789, ext3 0.3130
+- DE without flag gave 0.0979 (placeholders polluted the edges). ext1 without flag crashed qcut (filled pile = duplicate edges)
+- valid alignment: bad rate falls as WoE rises for all five
+- scorecard v1 (de, ext1-3): AUC 0.7184
+- age needs the minus: -DAYS_BIRTH/365
+
+**Metrics rebuilt**
+- KS 0.3252 (same as Wed). peak PD ~0.088: 62% of bads vs 30% of goods
+- decile table matches Wed: top lift 2.86, safest 1.56%
+- pd_sc is a numpy array, not a Series. wrap in DataFrame for pandas methods
+
+**LightGBM calibration**
+- mean PD 0.0805 vs real 0.0807 (guess: hit). reason: starts at the 8.07% average, nudges cancel out
+- top decile lift 3.29 (guess ~3.2, hit), actual 26.5%, pred 26.8%. safest decile 1.33%
+- pred vs actual within ~0.5pt every decile, so still well calibrated
+- LightGBM uses raw numeric columns, NOT WoE (WoE dropped from feats)
+
+**One-liners (my words)**
+- train-only: valid's TARGET would leak into bands/WoE, score looks better than reality
+- band rule once: same edges, can't drift (ext2 bug)
+- IV 0.08 but coef ~0: age overlaps with job length and EXT scores, adds nothing new (AUC 0.7184 without it). my first answer "mild power" was only half
+- WoE does two jobs: lets each band have its own risk (non-straight), puts all variables on one log-odds scale. text columns are only a bonus
+
+**Concepts I got loose, now clear**
+- lift = group bad rate / overall. decile = 10 equal piles by PD
+- model health: ranking (AUC/KS), calibration, stability (CV), overfit gap, sense-check
+- my mix-up: logistic vs LightGBM and text. neither reads raw text, LightGBM needs category type
+
+**Ladder:** naive 0.500 / scorecard 0.718 / LightGBM 0.750
+**Still to do:** SHAP, README, model card, business summary, PSI (thin), clean top-to-bottom run
