@@ -570,3 +570,32 @@ Which of those two mistakes do you think costs the lender more, and why?
 
 **Ladder:** naive 0.500 / scorecard 0.718 / LightGBM 0.750
 **Still to do:** SHAP, README, model card, business summary, PSI (thin), clean top-to-bottom run
+
+## Nov 29 (late) notes
+
+**v1 notebook, how far did I get**
+- sections 0 to 5 done, section 6 half done (LightGBM fit done, CV and LightGBM KS still to run)
+- section 3 asserts passed: 0 blanks, columns match, shape (246008, 108), TARGET mean 0.0807
+- my assert said 95 but the real sum was 96 (122 cols + flag + age = 124, minus 28). lesson: an assert is only as right as the sum behind it, and if one fails after an in-place step, don't just rerun the cell
+
+**Section 4: scorecard (fresh notebook)**
+- AUC 0.7184, Gini 0.4367, coefs -0.58 to -0.86, valid bad rate falls as WoE rises for all four. same as the old notebooks, so the clean pipeline reproduces
+
+**Section 5: metrics**
+- KS 0.3252, mean PD 0.0808 (real 0.0807)
+- deciles: top lift 2.86 (23.1% bad), safest 1.6%, pred vs actual within about a point everywhere
+- how I read it: ranking works (bad rate falls steadily), and the probabilities can be trusted
+- cut-offs: 5% = 39.7% approved / 3.1% bad, 8% = 62.2% / 4.2%, 10% = 72.2% / 4.9%, 15% = 86.7% / 6.1%, 20% = 94.2% / 7.0%
+- tighter cut-off = fewer approved, cleaner group (my prediction was right)
+
+**Section 6: LightGBM (so far)**
+- valid AUC 0.7504, train AUC 0.8125, mild overfit
+- 90 features, not 91 like before. the old list had the junk is_placeholder column that doesn't exist any more, so that's expected
+- numeric columns only, no WoE, text left out for now
+
+**Still to do**
+- CV (guess ~0.7516, std ~0.004) and LightGBM KS / deciles (my KS guess: ___)
+- section 7, then README, model card, business summary
+- run-all from a restart to prove it reproduces
+
+**Plan:** Mon 1.5h and Tue 1.5h to finish. SHAP and PSI go under planned improvements.
