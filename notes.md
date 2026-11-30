@@ -599,3 +599,33 @@ Which of those two mistakes do you think costs the lender more, and why?
 - run-all from a restart to prove it reproduces
 
 **Plan:** Mon 1.5h and Tue 1.5h to finish. SHAP and PSI go under planned improvements.
+
+## Nov 30 notes
+
+**v1 notebook finished (sections 0 to 7)**
+- ran the CV and LightGBM KS cells, filled section 7
+- 5-fold CV on train only: 0.7483, 0.7560, 0.7469, 0.7555, 0.7512, mean 0.7516, std 0.0037. matches valid AUC 0.7504, so it's stable, not a lucky slice
+- LightGBM KS 0.372 (scorecard 0.325). my guess: ___ (hit or miss, honest)
+- mean PD 0.0805 vs real 0.0807, top-decile lift 3.29 (actual 26.5%), safest decile 1.33%
+- pred vs actual within about 0.5pt in every decile, so well calibrated
+
+**The ladder**
+| Model | AUC | Gini | KS |
+|---|---|---|---|
+| Naive | 0.500 | 0 | 0 |
+| Scorecard (4 WoE vars) | 0.718 | 0.437 | 0.325 |
+| LightGBM (numeric cols) | 0.750 | 0.50 | 0.372 |
+
+**Decision: text columns in LightGBM**
+- left out for v1 on purpose (select_dtypes number only). fair comparison, and the notebook says so
+- v2 idea: convert to category, give valid the same categories as train, refit and compare AUC. my guess: ___
+- watch the old bug: loop variable `c` vs `col`
+
+**Cut-off recap (scorecard)**
+- 10% cut-off: 72.2% approved, 4.9% bad (vs 8.07% overall)
+
+**Run-all check:** restart and run all from the top. numbers matched? ___
+
+**Tomorrow (Tue, 1.5h):** README, model card, one-page business summary. commit, push, check it renders. repo public only once the README reads well.
+
+**Later (Dec extras):** SHAP, PSI, text columns, bureau tables, tuning.
