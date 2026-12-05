@@ -44,7 +44,6 @@ Which of those two mistakes do you think costs the lender more, and why?
 - bad rate 5.4% for placeholder rows vs 8.66% for everyone else (overall 8.07%)
 - so the placeholder carries information, don't just delete it
 - Decision: create is_placeholder (0/1) FIRST, then replace 365243 with NaN
-- Prediction still to check: after NaN, max of DAYS_EMPLOYED = ___, blanks = ___
 
 ### Missingness
 - 41 of 122 columns are over 50% empty (my guess was 20)
@@ -78,8 +77,8 @@ Which of those two mistakes do you think costs the lender more, and why?
 ### Decisions so far
 - Placeholder: flag + NaN (decided)
 - EXT_SOURCE_1: keep (blank has a gap too)
-- Text columns: earlier said "drop all", evidence says blank carries signal. Updated decision: ___
-- Building facts: fill + keep missing indicator? Still to test _AVG vs _MEDI correlation (prediction: above/below 0.9 = ___)
+- Text columns: earlier said "drop all", evidence says blank carries signal. 
+- Building facts: fill + keep missing indicator? Still to test _AVG vs _MEDI correlation
 ## Leakage check
 - Asked of every column in application_train: would the lender know this at the moment of applying?
 - Result: no column looks like an outcome or a post-application event. TARGET is the only outcome and it's excluded from features.
@@ -109,11 +108,6 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Blank rows are somewhat riskier in EXT_SOURCE_1, COMMONAREA_AVG and HOUSETYPE_MODE (gaps of about 1 to 2 points)
 - So the blank carries a little signal, don't drop these blindly
 
-### Decisions (mine to fill)
-- Which of the three to keep per stem: ___ because ___
-- Text columns (FONDKAPREMONT_MODE, HOUSETYPE_MODE, WALLSMATERIAL_MODE): ___ (earlier "drop all" conflicts with the blank-vs-filled evidence)
-- Rule: dropping the other two is decided on train_df, then applied the same way to valid_df
-
 ### Placeholder fix (Nov 7)
 - Flagged is_placeholder BEFORE replacing 365243 with NaN, on train_df and valid_df
 - train: 44,246 flagged, max 0.0, blank share 0.1799
@@ -139,7 +133,7 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Flag column is now called is_placeholder_DAYS_EMPLOYED (was is_placeholder on Nov 7)
 - Edits the table in place, so it can't be run twice safely. If unsure, rerun the load and split cell first (random_state=33)
 - Bugs I hit: .str only works on text, not numbers; chaining .eq() and .replace() loses the flag; {data} in an f-string pastes the whole table
-- Expected on fresh tables: flagged 44,246 / 11,128, max 0.0 / -3.0, blank share 0.1799 / 0.1809 (train / valid). Result: ___
+- Expected on fresh tables: flagged 44,246 / 11,128, max 0.0 / -3.0, blank share 0.1799 / 0.1809 (train / valid).
 
 ### Python picture (slot 2)
 - DataFrame = whole sheet, df.columns = header row, list = loose row, dict = label/value sheet, mask = TRUE/FALSE helper column
@@ -156,11 +150,6 @@ Which of those two mistakes do you think costs the lender more, and why?
 - The flag marks a BLANK age, not "no car": 5 rows own a car with no age, so they get 1 too (negligible)
 - Safe to run twice, because it doesn't change OWN_CAR_AGE
 - The blank itself is untouched. What to put in it is a Part 3 decision, worked out on train_df only
-- Flag name has_no_car: keep or rename? ___
-
-### Decisions still mine to write
-- Text columns (FONDKAPREMONT_MODE, HOUSETYPE_MODE, WALLSMATERIAL_MODE, EMERGENCYSTATE_MODE): leave in, blank as "unknown" because ___
-- TOTALAREA_MODE and EMERGENCYSTATE_MODE: run through filled_vs_blank first, or keep? ___
 
 ## Findings log (Nov 10)
 - placeholder_fix recall: flag first, then np.where. Syntax slipped (np.where), concept stuck. Re-test in a few days
@@ -176,7 +165,7 @@ Which of those two mistakes do you think costs the lender more, and why?
 ## Findings log (Nov 11)
 
 ### placeholder_fix recall
-- Rebuilt placeholder_fix from a blank cell: flag first, then np.where. np.where came from memory this time (was my miss on Nov 10). Confirm honestly: ___
+- Rebuilt placeholder_fix from a blank cell: flag first, then np.where. np.where came from memory this time (was my miss on Nov 10). 
 - Gotcha: running it twice gives flagged = 0 because 365243 is already NaN. Check the flagged count FIRST (44,246 train / 11,128 valid). Max and blank share alone can look fine on a second run
 - Flag name is built from the column: is_placeholder_DAYS_EMPLOYED. Drop any stray old is_placeholder column
 - After a clean rerun: shapes (246008, 102) and (61503, 102), columns match
@@ -200,12 +189,10 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Rule: gap bigger than the margin = probably real. Gap smaller = probably luck
 - The five text/area columns (120k+ rows, gaps of about 2 points) are real. Tiny-blank columns like AMT_GOODS_PRICE (about 200 rows) are noise, so median fill with no flag
 - Margin is rough, and for a gap between two groups it is a bit wider. Borderline cases need a closer look
-- Noise rule I'm using: ___
 
 ### Still to do
 - Loop filled_vs_blank over the ~35 other blank columns, rank by gap, keep row counts in view
 - Fill values from train_df, applied to both tables
-- Decide: blank flag for which of those columns? ___
 
 ## Findings log (Nov 12-13)
 
@@ -215,7 +202,6 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Rule: gap bigger than margin = probably not luck (about 95%), smaller = can't tell from luck
 - Caveat: tiny groups can give a zero margin (AMT_ANNUITY, about 12 blanks), so add a minimum row count. Flipped formula: n = 4*p*(1-p)/margin²
 - My prediction: 15 columns pass. Actual: 23 (miss). Smallest blank group was 33,182 rows, so the min-row rule never bit on those 23
-- Rule I chose: ___ (CI only, or CI plus minimum gap and row count?)
 
 ### Clusters of blank patterns
 - Bureau six (AMT_REQ_CREDIT_BUREAU_*): blank-pattern correlation 1.0, same 33,182 blanks, 10.35% vs 7.72% bad
@@ -229,7 +215,6 @@ Which of those two mistakes do you think costs the lender more, and why?
 ### Flag decisions
 - Drop duplicate FLAGS, keep all columns (values differ, median fill later)
 - Plan: 1 bureau flag + 2 building flags (A, B) + 1 each for EXT_SOURCE_1 and EXT_SOURCE_3 = 5 new flags
-- Stand-ins: ___ for A, ___ for B. BASEMENTAREA and LANDAREA go with ___ because ___
 - Expected shape after flags: (246008, 107) and (61503, 107)
 
 ### Concept in my own words
@@ -248,7 +233,6 @@ Which of those two mistakes do you think costs the lender more, and why?
 
 ### Text columns
 - 16 text columns (dtype str), not 4. 6 have blanks: NAME_TYPE_SUITE (<1%), OCCUPATION_TYPE (31%), FONDKAPREMONT_MODE, HOUSETYPE_MODE, WALLSMATERIAL_MODE, EMERGENCYSTATE_MODE
-- My gt(0.01) cut-off hid NAME_TYPE_SUITE. Decision: ___
 
 ### OCCUPATION_TYPE
 - Predicted blank riskier. Actual: blank SAFER, 6.54% vs 8.77% on 77,010 blank rows (miss)
@@ -282,7 +266,6 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Bug: restart wiped the median fill, so 34 numeric columns were still blank. Reran the dictionary and fill
 - Bug: print inside the loop fired 6 times
 - Final check: 0 blanks on both tables (prediction hit)
-- NAME_TYPE_SUITE (<1% blank): decision ___
 - Cleaning DONE. Next: WoE and binning
 
 ## Findings log (Nov 17)
@@ -308,7 +291,7 @@ Which of those two mistakes do you think costs the lender more, and why?
 - "sum" in the groupby = number of bads (TARGET is 0/1), so "bads = count - goods" is redundant
 
 ### Rule
-- Band edges and WoE values come from train_df ONLY. valid_df reuses the same edges, never re-cut. Why: ___ (my words)
+- Band edges and WoE values come from train_df ONLY. valid_df reuses the same edges, never re-cut.
 
 ### Still to do
 - Rebuild the WoE table from a blank cell (chunk 21)
@@ -333,19 +316,19 @@ Which of those two mistakes do you think costs the lender more, and why?
 ### Applying WoE to both tables
 - Edges from train via qcut(retbins=True), outer edges widened to -inf / inf so valid ages outside the train range still land in a band
 - .map(lookup) = VLOOKUP: train WoE table maps each band to its value on BOTH tables. Labels must match exactly, so cut train with the same widened edges too
-- Check: age_woe has 0 blanks and 5 distinct values on train (hit). Valid: ___
+- Check: age_woe has 0 blanks and 5 distinct values on train (hit).
 
 ### Naive baseline
 - Same score for everyone = train bad rate (0.0807), learned from train only
 - Predicted AUC 0.5. Actual on valid_df: 0.5 (hit). Every real model has to beat this
 
 ### Rule
-- Band edges and WoE values come from train_df only. Why: ___ (my words)
+- Band edges and WoE values come from train_df only.
 
 ### Still to do
 - Confirm valid age_woe: 0 blanks, 5 distinct values
 - Rebuild the WoE table from a blank cell again in a few days (chunk 21)
-- One-feature logistic model on age_woe. Prediction: AUC ___
+- One-feature logistic model on age_woe.
 - Then more WoE features, first scorecard
 
 ## Findings log (Nov 19)
@@ -360,8 +343,6 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Option A (train only on non-placeholder) rejected: can't score the 18% who are placeholders, and drops the safest group
 - Option B: real values get 5 quantile bands (edges from train rows where flag = 0, outer edges -inf/inf), placeholder rows get their own "placeholder" band, WoE for all 6 bands from train, map onto both tables
 - de_band(df): pd.cut with train edges -> astype(str) -> overwrite flagged rows with "placeholder". Returns a column; assign it with train_df["de_band"] = ...
-- Why overwrite AFTER the cut: ___ (my words)
-- Predictions: placeholder WoE positive or negative? ___ IV beats age's 0.08? ___
 
 ### Concepts
 - band is a pandas Series (one label per row), not a list, so it can take a True/False mask
@@ -405,18 +386,11 @@ Which of those two mistakes do you think costs the lender more, and why?
 | DAYS_EMPLOYED only | 0.592 |
 | Age + DAYS_EMPLOYED | 0.605 (Gini about 0.21) |
 - Combining helps only +0.013 over the best single feature: age and job length overlap (older = longer jobs)
-- Second feature in the two-feature model is named db_woe (my DAYS_BIRTH WoE): ___ confirm
 
 ### Bugs and lessons
 - X must be a table (double brackets), y one flat column (single brackets) -> y = train_df["TARGET"], not [["TARGET"]] (that caused the column_or_1d warning)
 - y was accidentally set to de_woe (predicting WoE from WoE): y is always TARGET
 - iv total copied down every row again: keep totals in a variable
-- band is a Series (a loose column, no table around it): square brackets + quotes only pick a column out of a table. Sticky-note tell-back: ___ (my words)
-
-### Still owed
-- Why must edges and WoE come from train_df only? (my words)
-- Valid check on age_woe: 0 blanks, 5 distinct values
-- Next variable: compute IV on a few candidates (EXT_SOURCE_1/2/3 are the likely strong ones), pick by IV
 
 ## Findings log (Nov 22)
 
@@ -454,11 +428,6 @@ Which of those two mistakes do you think costs the lender more, and why?
 - Read it once. Fit on train (edges, WoE), transform both. Safe to run twice. Rebuild from blank cell Monday
 - Tests: IV age 0.0799, DE 0.106, ext1 0.144, ext2 0.279, ext3 0.313
 
-### Still owed
-- Why train-only for edges and WoE? ___
-- Sticky-note question: ___
-- Five-feature scorecard (prediction: AUC ___)
-
 ### Plan Mon-Fri
 - Mon: reload, verify flags, rebuild woe_table, test age and DE
 - Tue: ext1-3, five-feature scorecard
@@ -486,10 +455,6 @@ Which of those two mistakes do you think costs the lender more, and why?
 ### Status vs plan
 - About 5 days behind on the scorecard (target was Nov 18). Cleaning done, woe_table done
 - Cut order if I slip again: PSI and lift thin, then SHAP depth. README and model card stay
-
-### Tomorrow (Tue)
-- ext1, ext2, ext3 through woe_table (IVs 0.144 / 0.279 / 0.313), check each valid groupby falls
-- Five-feature scorecard. AUC guess: ___
 
 ## Nov 24 notes
 
@@ -594,7 +559,7 @@ Which of those two mistakes do you think costs the lender more, and why?
 - numeric columns only, no WoE, text left out for now
 
 **Still to do**
-- CV (guess ~0.7516, std ~0.004) and LightGBM KS / deciles (my KS guess: ___)
+- CV (guess ~0.7516, std ~0.004) and LightGBM KS / deciles
 - section 7, then README, model card, business summary
 - run-all from a restart to prove it reproduces
 
@@ -605,7 +570,7 @@ Which of those two mistakes do you think costs the lender more, and why?
 **v1 notebook finished (sections 0 to 7)**
 - ran the CV and LightGBM KS cells, filled section 7
 - 5-fold CV on train only: 0.7483, 0.7560, 0.7469, 0.7555, 0.7512, mean 0.7516, std 0.0037. matches valid AUC 0.7504, so it's stable, not a lucky slice
-- LightGBM KS 0.372 (scorecard 0.325). my guess: ___ (hit or miss, honest)
+- LightGBM KS 0.372 (scorecard 0.325).
 - mean PD 0.0805 vs real 0.0807, top-decile lift 3.29 (actual 26.5%), safest decile 1.33%
 - pred vs actual within about 0.5pt in every decile, so well calibrated
 
@@ -618,14 +583,11 @@ Which of those two mistakes do you think costs the lender more, and why?
 
 **Decision: text columns in LightGBM**
 - left out for v1 on purpose (select_dtypes number only). fair comparison, and the notebook says so
-- v2 idea: convert to category, give valid the same categories as train, refit and compare AUC. my guess: ___
+- v2 idea: convert to category, give valid the same categories as train, refit and compare AUC. 
 - watch the old bug: loop variable `c` vs `col`
 
 **Cut-off recap (scorecard)**
 - 10% cut-off: 72.2% approved, 4.9% bad (vs 8.07% overall)
 
-**Run-all check:** restart and run all from the top. numbers matched? ___
-
-**Tomorrow (Tue, 1.5h):** README, model card, one-page business summary. commit, push, check it renders. repo public only once the README reads well.
 
 **Later (Dec extras):** SHAP, PSI, text columns, bureau tables, tuning.
