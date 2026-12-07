@@ -591,3 +591,22 @@ Which of those two mistakes do you think costs the lender more, and why?
 
 
 **Later (Dec extras):** SHAP, PSI, text columns, bureau tables, tuning.
+
+## v2, knob 2: min_child_samples (7 Dec)
+Fixed num_leaves=7 and scanned min_child_samples from 20 up to 50,000 (5-fold CV on train, same folds).
+
+- 20 to 10,000: CV stayed flat (0.7556 to 0.7562), with the train/CV gap slowly shrinking (0.0159 to 0.0125). With 7 leaves the average leaf already holds ~28,000 loans, so small values of the rule never bite.
+- 20,000: CV 0.7549, just passing the one-standard-error line (about 0.7530), but sitting right before the edge.
+- 50,000: CV fell to 0.7361 and the gap collapsed to 0.003, because leaves can't split enough. Underfitting.
+
+My guess had been a threshold around 10% of the data, and the cliff turned out a bit later, between 20,000 and 50,000.
+
+Decision: min_child_samples = 10,000. CV stayed flat from 20 to 10,000, so I took the more regularised (simpler) model, and I'm staying away from the edge at 20,000. I think that's the sweet spot.
+
+## v2, knob 3: number of trees (7 Dec)
+With num_leaves=7, min_child_samples=10,000 and lr 0.05, I scored one 800-tree model per fold after 100, 200, 300, 500 and 800 trees. CV AUC: 0.7479, 0.7541, 0.7562, 0.7577, 0.7580. The gain flattens fast: 500 to 800 added only 0.0003. The train/CV gap grew from 0.006 to 0.025, as expected, since train keeps improving. The gap alone isn't the verdict, CV is.
+My guess was 200. It came close (0.0004 under the one-standard-error line), but the rule says 300.
+Decision: 300 trees. The one-standard-error rule picks 300, and beyond it the gains diminish (500 to 800 added only 0.0003 for a bigger gap).
+
+## v2, knob 5: learning rate alone (7 Dec)
+With 300 trees, 7 leaves and min_child 10,000, I scanned lr from 0.01 to 0.2. CV AUC: 0.7409, 0.7522, 0.7562, 0.7576, 0.7567; gap: 0.005, 0.008, 0.013, 0.021, 0.033. Too small and 300 steps can't get there (underfits); too big and train races ahead while CV slips. The one-standard-error rule (line about 0.7543) picks 0.05, so I kept it. Learning rate and number of trees are two dials for the same thing, the total distance travelled.
