@@ -610,3 +610,21 @@ Decision: 300 trees. The one-standard-error rule picks 300, and beyond it the ga
 
 ## v2, knob 5: learning rate alone (7 Dec)
 With 300 trees, 7 leaves and min_child 10,000, I scanned lr from 0.01 to 0.2. CV AUC: 0.7409, 0.7522, 0.7562, 0.7576, 0.7567; gap: 0.005, 0.008, 0.013, 0.021, 0.033. Too small and 300 steps can't get there (underfits); too big and train races ahead while CV slips. The one-standard-error rule (line about 0.7543) picks 0.05, so I kept it. Learning rate and number of trees are two dials for the same thing, the total distance travelled.
+
+## v2, knobs 6-8: subsample, colsample_bytree, reg_lambda (8 Dec)
+Base (7 leaves, min_child 10,000, 300 trees, lr 0.05): CV 0.7562, gap 0.0125. One-standard-error line about 0.7536.
+- subsample 0.8/0.6/0.4: CV 0.7562/0.7549/0.7516. Less data per tree costs CV; 0.4 fails the line.
+- colsample_bytree 0.7/0.5/0.3: CV 0.7565/0.7564/0.7562, gap down to 0.0090. No cost, so many columns are redundant.
+- reg_lambda 1/10/50: no change; the model is already small, so there's little to penalise.
+Choice: colsample_bytree 0.3 (same CV, smallest gap, faster). Revisit after adding the bureau features.
+setting  train_auc  cv_auc  cv_std     gap
+0    base     0.7688  0.7562  0.0032  0.0125
+1  sub0.8     0.7675  0.7562  0.0029  0.0114
+2  sub0.6     0.7650  0.7549  0.0030  0.0100
+3  sub0.4     0.7593  0.7516  0.0027  0.0077
+4  col0.7     0.7679  0.7565  0.0029  0.0115
+5  col0.5     0.7671  0.7564  0.0030  0.0106
+6  col0.3     0.7652  0.7562  0.0030  0.0090
+7    lam1     0.7687  0.7562  0.0031  0.0125
+8   lam10     0.7685  0.7562  0.0031  0.0123
+9   lam50     0.7681  0.7561  0.0032  0.0120
