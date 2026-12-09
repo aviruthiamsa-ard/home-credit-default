@@ -628,3 +628,6 @@ setting  train_auc  cv_auc  cv_std     gap
 7    lam1     0.7687  0.7562  0.0031  0.0125
 8   lam10     0.7685  0.7562  0.0031  0.0123
 9   lam50     0.7681  0.7561  0.0032  0.0120
+
+## v2, knob 9: scale_pos_weight (9 Dec)
+Weights 1, 2, 5, 11 (colsample 0.3 base): CV AUC flat (0.7562 to 0.7565), but mean predicted default rate went 0.081, 0.141, 0.265, 0.411 (true rate 0.0807). The weight makes the model overpredict defaults without changing the ranking, so probabilities become wrong for cut-offs. Kept weight 1. I guessed AUC would go up; it didn't.
