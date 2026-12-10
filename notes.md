@@ -631,3 +631,10 @@ setting  train_auc  cv_auc  cv_std     gap
 
 ## v2, knob 9: scale_pos_weight (9 Dec)
 Weights 1, 2, 5, 11 (colsample 0.3 base): CV AUC flat (0.7562 to 0.7565), but mean predicted default rate went 0.081, 0.141, 0.265, 0.411 (true rate 0.0807). The weight makes the model overpredict defaults without changing the ranking, so probabilities become wrong for cut-offs. Kept weight 1. I guessed AUC would go up; it didn't.
+
+## v2, bureau tables, day 1 (10 Dec)
+Loaded bureau.csv (1,716,428 rows, 305,811 applicants) into home_credit.db. A NOT EXISTS query ran 10+ minutes without an index and seconds with one (indexed SK_ID_CURR).
+44,020 of 307,511 train applicants (14.3%) have no bureau history: needs a has_bureau flag and a decision per feature (0 or blank).
+Status: Closed 63%, Active 37%, Sold 0.4%, Bad debt 21 rows. Types: consumer credit and credit card are 96% of rows.
+Draft features: counts (total, closed, active, by type: consumer, credit card, car, mortgage, microloan, other), debt of active credits, credit size of closed ones, how many are overdue and max days overdue. Idea for later: how recent the last credit is, share overdue, debt over credit size.
+Catch: min_child_samples=10,000 means super-rare flags (like bad debt) can't be split on, so I may need to re-tune after adding bureau features.
