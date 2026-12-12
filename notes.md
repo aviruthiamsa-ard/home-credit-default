@@ -638,3 +638,12 @@ Loaded bureau.csv (1,716,428 rows, 305,811 applicants) into home_credit.db. A NO
 Status: Closed 63%, Active 37%, Sold 0.4%, Bad debt 21 rows. Types: consumer credit and credit card are 96% of rows.
 Draft features: counts (total, closed, active, by type: consumer, credit card, car, mortgage, microloan, other), debt of active credits, credit size of closed ones, how many are overdue and max days overdue. Idea for later: how recent the last credit is, share overdue, debt over credit size.
 Catch: min_child_samples=10,000 means super-rare flags (like bad debt) can't be split on, so I may need to re-tune after adding bureau features.
+
+## 13 Dec: bureau features v1
+- bureau table: 1.7M rows, 305,811 applicants, 14.3% of train have no file
+- squashed to 1 row/applicant in SQL (GROUP BY + CASE WHEN): counts by status and type, active debt, closed credit, overdue, recency. 17 cols
+- left join on SK_ID_CURR (like VLOOKUP). counts -> 0 (no file = 0 credits), amounts/lateness/recency stay blank (LightGBM handles blanks), + has_bureau flag
+- CV, same folds, tuned config: 0.7562 -> 0.7590 (+0.0028, up in 5/5 folds)
+- lesson 1: feats had only 90 cols after kernel restart (text cols missing), baseline came out 0.7505. Always print len(feats) and check baseline reproduces before trusting a comparison
+- lesson 2: new all-zero column = red flag (credit_closed bug)
+- small gain: crude features, min_child 10,000 can't split rare flags (n_bad_debt = 21 rows), colsample 0.3 may be too low now
