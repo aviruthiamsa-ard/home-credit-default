@@ -647,3 +647,9 @@ Catch: min_child_samples=10,000 means super-rare flags (like bad debt) can't be 
 - lesson 1: feats had only 90 cols after kernel restart (text cols missing), baseline came out 0.7505. Always print len(feats) and check baseline reproduces before trusting a comparison
 - lesson 2: new all-zero column = red flag (credit_closed bug)
 - small gain: crude features, min_child 10,000 can't split rare flags (n_bad_debt = 21 rows), colsample 0.3 may be too low now
+
+## 13 Dec: bureau v2 (4 more features)
+- added n_credit_1y (credits opened last 365d), credit_active, util_active (debt_active/credit_active, NULLIF for no active credits), max_overdue_amt (30% blank)
+- util_active tails (-309, 382): negative debt quirk + over-limit/tiny credit size. harmless for trees, would need capping for linear/scorecard
+- CV same folds, tuned config: no bureau 0.7561 -> bureau v1 0.7590 -> v2 0.7617 (+0.0027, 5/5 folds)
+- lesson: after kernel restart, feats/category conversion/join must run in order (feats 90 vs 106 bit me twice). Run top to bottom
