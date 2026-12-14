@@ -653,3 +653,10 @@ Catch: min_child_samples=10,000 means super-rare flags (like bad debt) can't be 
 - util_active tails (-309, 382): negative debt quirk + over-limit/tiny credit size. harmless for trees, would need capping for linear/scorecard
 - CV same folds, tuned config: no bureau 0.7561 -> bureau v1 0.7590 -> v2 0.7617 (+0.0027, 5/5 folds)
 - lesson: after kernel restart, feats/category conversion/join must run in order (feats 90 vs 106 bit me twice). Run top to bottom
+
+## 14 Dec: bureau v2 + notebook tidy
+- 4 more bureau features (n_credit_1y, credit_active, util_active = debt_active/credit_active, max_overdue_amt). util_active has tails (-309 to 382): negative-debt quirk and over-limit/tiny credit sizes. Harmless for trees, would need capping for linear models.
+- CV, same folds, final config: no bureau 0.7562, with bureau 0.7615 (+0.0053, up in 5/5 folds). Numbers moved by ~0.0002 vs before because feats column order changed and colsample 0.3 picks random columns. Differences under 0.0002 are noise.
+- full story: numeric only 0.7516, text 0.7560, tuned 0.7562, bureau v1 0.7590, bureau v2 0.7615. New information (text, bureau) gave more than tuning.
+- notebook tidy: 20_credit_scoring_v2 = fast pipeline (run all in a few min), 21_experiments_v2 = all tuning scans. Lesson: cells must run in order, print len(feats) = 106 every time, and assert the join doesn't change rows.
+- SQL rebuild-from-blank (3-col GROUP BY): got there with hints (needed GROUP BY and SK_ID_CURR in SELECT). Repeat in a couple of days with a new table.
