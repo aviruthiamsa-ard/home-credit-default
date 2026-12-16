@@ -660,3 +660,11 @@ Catch: min_child_samples=10,000 means super-rare flags (like bad debt) can't be 
 - full story: numeric only 0.7516, text 0.7560, tuned 0.7562, bureau v1 0.7590, bureau v2 0.7615. New information (text, bureau) gave more than tuning.
 - notebook tidy: 20_credit_scoring_v2 = fast pipeline (run all in a few min), 21_experiments_v2 = all tuning scans. Lesson: cells must run in order, print len(feats) = 106 every time, and assert the join doesn't change rows.
 - SQL rebuild-from-blank (3-col GROUP BY): got there with hints (needed GROUP BY and SK_ID_CURR in SELECT). Repeat in a couple of days with a new table.
+
+## 16 Dec: SHAP + dropping gender
+- SHAP (TreeExplainer, 10k train sample). top 3 = EXT_SOURCE_2/3/1, same as single-feature AUC (0.655/0.650/0.583). age and DAYS_BIRTH dropped out of the top 15: duplicates + shared info with other columns, so credit gets split. single-feature AUC can't see that.
+- bureau features in SHAP top 15: util_active (7th), credit_closed, max_overdue_amt
+- CODE_GENDER was 6th. dropped as protected attribute: CV 0.7615 -> 0.7605 (-0.0010, worse in 5/5 folds). dropping the column does not remove proxies (occupation, organisation).
+- beeswarm: x = push (right = riskier), colour = the applicant's own value, grey = text column. EXT_SOURCE low = big push up, high = small push down (lopsided). util_active high -> up, low -> small down.
+- waterfall for riskiest of 10k: f(x) = 0.76 log-odds = 68% PD vs 8% average. led by EXT_SOURCE_2 (0.036) and _3 (0.21). SHAP shows what the model leaned on, not what caused default.
+- measures: AUC = ranking, Gini = 2*AUC-1, KS, CV mean/std, train-CV gap, mean PD = calibration.
