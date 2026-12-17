@@ -661,10 +661,10 @@ Catch: min_child_samples=10,000 means super-rare flags (like bad debt) can't be 
 - notebook tidy: 20_credit_scoring_v2 = fast pipeline (run all in a few min), 21_experiments_v2 = all tuning scans. Lesson: cells must run in order, print len(feats) = 106 every time, and assert the join doesn't change rows.
 - SQL rebuild-from-blank (3-col GROUP BY): got there with hints (needed GROUP BY and SK_ID_CURR in SELECT). Repeat in a couple of days with a new table.
 
-## 16 Dec: SHAP + dropping gender
-- SHAP (TreeExplainer, 10k train sample). top 3 = EXT_SOURCE_2/3/1, same as single-feature AUC (0.655/0.650/0.583). age and DAYS_BIRTH dropped out of the top 15: duplicates + shared info with other columns, so credit gets split. single-feature AUC can't see that.
-- bureau features in SHAP top 15: util_active (7th), credit_closed, max_overdue_amt
-- CODE_GENDER was 6th. dropped as protected attribute: CV 0.7615 -> 0.7605 (-0.0010, worse in 5/5 folds). dropping the column does not remove proxies (occupation, organisation).
-- beeswarm: x = push (right = riskier), colour = the applicant's own value, grey = text column. EXT_SOURCE low = big push up, high = small push down (lopsided). util_active high -> up, low -> small down.
-- waterfall for riskiest of 10k: f(x) = 0.76 log-odds = 68% PD vs 8% average. led by EXT_SOURCE_2 (0.036) and _3 (0.21). SHAP shows what the model leaned on, not what caused default.
-- measures: AUC = ranking, Gini = 2*AUC-1, KS, CV mean/std, train-CV gap, mean PD = calibration.
+## 16 to 17 Dec: SHAP, gender, calibration
+- SHAP (TreeExplainer, 10k train sample). top 3 = EXT_SOURCE_2/3/1, same as single-feature AUC (0.655/0.650/0.583). age and DAYS_BIRTH dropped out of the top 15: duplicates + shared info, credit gets split.
+- CODE_GENDER was 6th in SHAP. dropped as a protected attribute: CV 0.7615 -> 0.7605 (-0.0010, worse in 5/5 folds). proxies (occupation, organisation) remain.
+- after the drop: top 3 unchanged, EXT_SOURCE_1 0.13 -> 0.15, n_active enters the top 15 (more active credits = riskier).
+- waterfall for the riskiest of 10k: f(x) = 0.76 log-odds = 68% PD vs 8% average. led by EXT_SOURCE_2 (0.036) and _3 (0.21). SHAP shows what the model leaned on, not what caused default.
+- calibration (out-of-fold, 10 equal buckets): mean predicted = mean actual = 0.0807. bucket 1 pred 1.55% vs actual 1.24%, bucket 10 pred 26.5% vs actual 27.3%. slightly cautious at the safe end, slightly optimistic at the risky end, gaps < 1pp. actual rate rises in every bucket (ranking works). usable as is, note the gaps.
+- AUC = ranking, calibration = honest percentages. scale_pos_weight kept AUC but broke calibration (mean PD 0.41).
