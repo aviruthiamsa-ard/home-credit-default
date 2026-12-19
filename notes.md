@@ -668,3 +668,11 @@ Catch: min_child_samples=10,000 means super-rare flags (like bad debt) can't be 
 - waterfall for the riskiest of 10k: f(x) = 0.76 log-odds = 68% PD vs 8% average. led by EXT_SOURCE_2 (0.036) and _3 (0.21). SHAP shows what the model leaned on, not what caused default.
 - calibration (out-of-fold, 10 equal buckets): mean predicted = mean actual = 0.0807. bucket 1 pred 1.55% vs actual 1.24%, bucket 10 pred 26.5% vs actual 27.3%. slightly cautious at the safe end, slightly optimistic at the risky end, gaps < 1pp. actual rate rises in every bucket (ranking works). usable as is, note the gaps.
 - AUC = ranking, calibration = honest percentages. scale_pos_weight kept AUC but broke calibration (mean PD 0.41).
+
+## 19 Dec: sensitivity test B (what-if shifts)
+- Fixed final model, changed one input, same people.
+- Riskiest applicant (PD 68.1%): EXT_SOURCE_2 0.036 -> 0.50 gives 47.4%. Sweep 0.1..0.9: 64.9% down to 32.0%, flat at 0.8-0.9 (trees are staircases), one big step at 0.6->0.7.
+- util_active sweep: flat ~59% for 0-0.6, then 65% at 0.8, 68% at 1.0. Only reacts when nearly maxed out.
+- 1,000 random applicants, EXT_SOURCE_2 +0.10: avg PD 7.78% -> 6.52%, 90.7% safer, 0% riskier.
+- Reading: direction sensible, size believable, no reversals. Shows behaviour, not causation.
+- Did not guess the first two, got the shape right on the third; keep practising sense of scale.
