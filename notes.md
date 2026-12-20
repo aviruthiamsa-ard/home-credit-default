@@ -676,3 +676,16 @@ Catch: min_child_samples=10,000 means super-rare flags (like bad debt) can't be 
 - 1,000 random applicants, EXT_SOURCE_2 +0.10: avg PD 7.78% -> 6.52%, 90.7% safer, 0% riskier.
 - Reading: direction sensible, size believable, no reversals. Shows behaviour, not causation.
 - Did not guess the first two, got the shape right on the third; keep practising sense of scale.
+
+## 20 Dec: PyTorch prep (data for the MLP)
+- Installed torch 2.16 (CPU), added to requirements.
+- MLP is fussier than LightGBM: no blanks, numbers on one scale, text needs to become numbers. Everything learned (clip limits, medians, mean, std) comes from the learning rows of each fold only, never te.
+- Counts: 15 text cols (16 minus CODE_GENDER, I dropped it) + 112 numeric = 127. Final matrix: 112 numeric + 7 "was blank" flags = 119 numeric inputs, plus 15 integer-coded text cols for embeddings.
+- Looked at the data before clipping. Three kinds of weird:
+  - errors (income 117M, 261 bureau checks in a quarter): clip at 1st/99th percentile
+  - skewed money sums (income, credit, annuity, goods price, credit_active/closed, debt_active, max_overdue_amt): signed log1p (debt can go negative). Skew e.g. income 354 -> 0.16, credit_closed 211 -> -1.8
+  - real but rare (max_days_overdue 2,792 days, n_overdue, n_microloan, n_mortgage): log, but NO clip, since the long tail is the signal. Still skewed (mostly zeros), expected.
+- Rule I learned: skew is only about shape. Ask three things: could this number really exist, is it a placeholder or quirk, is it real but rare. Business sense + a look at the data.
+- Checks passed: no NaNs, mean about 0 and std about 1, category codes inside embedding sizes.
+- Watch: rare columns still have big z-scores after scaling. If training looks jumpy, look there first.
+- Next: build the MLP (embeddings + numeric), one fold first, then the same 5 folds as LightGBM (0.7605). Early stopping must use a slice of the learning rows, not te. Guess first.
