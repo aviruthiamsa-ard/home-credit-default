@@ -689,3 +689,12 @@ Catch: min_child_samples=10,000 means super-rare flags (like bad debt) can't be 
 - Checks passed: no NaNs, mean about 0 and std about 1, category codes inside embedding sizes.
 - Watch: rare columns still have big z-scores after scaling. If training looks jumpy, look there first.
 - Next: build the MLP (embeddings + numeric), one fold first, then the same 5 folds as LightGBM (0.7605). Early stopping must use a slice of the learning rows, not te. Guess first.
+
+## 21 Dec: PyTorch challenger (embedding MLP vs LightGBM)
+- Model: 15 text cols -> embeddings (size 4), + 119 numeric inputs, layers 128 -> 64 -> 1, dropout 0.2, Adam. Untuned, defaults. About 20s per fold on CPU.
+- Stop epoch picked on a 10% slice of the learning rows (best weights restored), te scored once per fold. Same 5 folds as LightGBM.
+- Overfits after about epoch 8 (inner-slice AUC 0.7623 peak, then down to 0.7557), same lesson as the trees.
+- Result: MLP [0.7492, 0.7587, 0.752, 0.7565, 0.7579] mean 0.7549 +- 0.0037, LightGBM 0.7605 +- 0.0026. GBM wins all 5 folds, about 0.006 AUC (Gini 0.521 vs 0.510).
+- Net is less stable (bigger std, best epoch 3 to 8). Inner slice said 0.7623 for fold 1 but te said 0.7492: picking the epoch on a slice flatters you.
+- My guess was "higher", wrong. Why trees likely won: sharp thresholds (util_active staircase), blanks/skew handled natively, my MLP untuned vs a tuned GBM. Untested: lossy preprocessing, noisy features.
+- Keep the GBM as the final model. Call it an "untuned MLP baseline", not "nets lose".
