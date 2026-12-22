@@ -698,3 +698,12 @@ Catch: min_child_samples=10,000 means super-rare flags (like bad debt) can't be 
 - Net is less stable (bigger std, best epoch 3 to 8). Inner slice said 0.7623 for fold 1 but te said 0.7492: picking the epoch on a slice flatters you.
 - My guess was "higher", wrong. Why trees likely won: sharp thresholds (util_active staircase), blanks/skew handled natively, my MLP untuned vs a tuned GBM. Untested: lossy preprocessing, noisy features.
 - Keep the GBM as the final model. Call it an "untuned MLP baseline", not "nets lose".
+
+## 22 Dec: holdout opened once
+- Final model: LightGBM, 127 features (no gender), settings unchanged since CV. Holdout 61,503 rows, bad rate 8.07%.
+- Holdout AUC 0.7577, Gini 0.5154, KS 0.3882 (CV 0.7605 +- 0.0026; v1 scorecard Gini 0.437, KS 0.325).
+- Avg predicted PD 0.0804 vs actual 0.0807. Calibration by decile within about 1pp; largest miss bucket 9 (14.4% pred vs 15.6% actual); slightly optimistic at the risky end, same as the out-of-fold check.
+- Holdout 0.0028 under CV, about one fold-std, so no sign of overfitting the tuning.
+- My guess was a very wide "+-5%", right but not informative. Make it sharper next time.
+- Saved predictions to data/processed/holdout_pred.npy for PSI and the fairness audit (tomorrow). No model changes after this.
+- [my reading of the gap, one line]
