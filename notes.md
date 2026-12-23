@@ -706,4 +706,9 @@ Catch: min_child_samples=10,000 means super-rare flags (like bad debt) can't be 
 - Holdout 0.0028 under CV, about one fold-std, so no sign of overfitting the tuning.
 - My guess was a very wide "+-5%", right but not informative. Make it sharper next time.
 - Saved predictions to data/processed/holdout_pred.npy for PSI and the fairness audit (tomorrow). No model changes after this.
-- [my reading of the gap, one line]
+
+## 23 Dec: PSI (train vs holdout)
+- PSI = sum of (holdout% - train%) x ln(holdout% / train%) over 10 train-quantile bins + a bin for blanks. Under 0.1 stable, 0.1-0.25 watch, over 0.25 act.
+- Model score (predicted PD) and 10 top features: all 0.0001-0.0003. Expected, the holdout is a random split of the same pool (chance-only PSI about 0.0002 by hand).
+- My guess: features about 0.001 (right order), model score higher than features (wrong: 0.0002, same as features). Model is regularised so it barely memorises; in-sample vs new scores look alike.
+- Caveat: random split means this shows the method works, not that there is no real-world drift. No time dimension in the data.
