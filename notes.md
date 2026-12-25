@@ -712,3 +712,11 @@ Catch: min_child_samples=10,000 means super-rare flags (like bad debt) can't be 
 - Model score (predicted PD) and 10 top features: all 0.0001-0.0003. Expected, the holdout is a random split of the same pool (chance-only PSI about 0.0002 by hand).
 - My guess: features about 0.001 (right order), model score higher than features (wrong: 0.0002, same as features). Model is regularised so it barely memorises; in-sample vs new scores look alike.
 - Caveat: random split means this shows the method works, not that there is no real-world drift. No time dimension in the data.
+
+## 25 Dec: fairness audit (holdout, gender kept aside for checking only)
+- Gender is not a model input. Audited outputs by gender on the 61,503 holdout rows (1 XNA row skipped).
+- F: n 40,532, actual 7.01%, pred 7.35%, gap +0.33pp, AUC 0.7561, flagged (top 10% riskiest) 8.0%.
+- M: n 20,970, actual 10.12%, pred 9.39%, gap -0.74pp, AUC 0.7499, flagged 13.8%.
+- Guesses: men higher actual (right), predicted still differs via proxies (right), calibration gap similar (partly: both small, opposite signs).
+- Model recovers about 2/3 of the real gap (2.0pp vs 3.1pp) without seeing gender, so proxies carry it.
+- Slightly under-predicts men, over-predicts women; plausible link to dropping gender (untested). AUC difference within noise.
